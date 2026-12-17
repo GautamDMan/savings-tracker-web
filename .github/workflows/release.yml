@@ -1,0 +1,23 @@
+# Builds the Windows app on a real Windows machine. Run it from the Actions tab ("Run workflow") or push a tag like v1.0.0.
+# The zip appears under the run's "Artifacts" (and on the release page when triggered by a tag).
+name: Build Windows app
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run test
+      - run: bun run package
+      - run: Compress-Archive -Path dist/SavingsTracker -DestinationPath SavingsTracker-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: SavingsTracker-windows-x64, path: SavingsTracker-windows-x64.zip }
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with: { files: SavingsTracker-windows-x64.zip }
